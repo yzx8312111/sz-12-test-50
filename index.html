@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>二技116年班「孫子兵法」期末考</title>
+    <style>
+        body { background-color: #FFEB3B; font-family: sans-serif; padding: 20px; margin: 0; box-sizing: border-box; }
+        .page { display: none; max-width: 600px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .active { display: block; }
+        h1 { text-align: center; color: #d32f2f; }
+        .warning { color: #d32f2f; font-weight: bold; margin-bottom: 10px; }
+        input, button { width: 100%; padding: 15px; margin: 10px 0; box-sizing: border-box; border-radius: 5px; border: 1px solid #ccc; font-size: 16px; }
+        button { background-color: #4CAF50; color: white; border: none; cursor: pointer; font-weight: bold; }
+        button:hover { opacity: 0.9; }
+        .option { display: block; padding: 10px; margin: 5px 0; border: 1px solid #aaa; border-radius: 5px; cursor: pointer; }
+        .option.selected { background-color: #fff176; border-color: #fbc02d; }
+    </style>
+</head>
+<body>
+
+<!-- 第一頁：測驗說明 -->
+<div id="page1" class="page active">
+    <h1>二技116年班「孫子兵法」期末考</h1>
+    <div class="warning">
+        <p>１. 不得查閱任何形式之資料，不得交談或有任何違規、舞弊情事。</p>
+        <p>２. 作答中偵測到離開答題頁面，立即結束測驗並給定成績。</p>
+        <p>３. 完成試卷只有一次機會，不得重覆答卷。</p>
+    </div>
+    <button type="button" onclick="nextPage('page2')">確認後，繼續下一步</button>
+</div>
+
+<!-- 第二頁：個人資料 -->
+<div id="page2" class="page">
+    <h2>考生資料填寫</h2>
+    <input type="text" id="class" placeholder="班級">
+    <input type="text" id="id" placeholder="學號">
+    <input type="text" id="name" placeholder="姓名">
+    <p style="text-align: center; color: red;">統一聽監考教師指令後才開始作答</p>
+    <button type="button" onclick="startQuiz()">開始測驗</button>
+</div>
+
+<!-- 第三頁：測驗中 -->
+<div id="page3" class="page">
+    <div id="questionContainer"></div>
+    <div style="display:flex; gap:10px;">
+        <button id="prevBtn" onclick="prevQuestion()" style="background-color: #757575;">上一題</button>
+        <button id="nextBtn" onclick="nextQuestion()">下一題</button>
+    </div>
+    <button id="submitBtn" style="background-color: #d32f2f; display:none;" onclick="finishQuiz()">交卷</button>
+</div>
+
+<!-- 第四頁：成績結果 -->
+<div id="page4" class="page">
+    <h1>測驗結果</h1>
+    <div id="resultInfo"></div>
+    <!-- 已移除送出成績按鈕 -->
+</div>
+
+<script>
+    const rawQuestions = [
+        { q: "根據《始計篇》，孫子認為「兵」是國家的什麼大事？", options: ["財政之源，經濟之本", "死生之地，存亡之道", "防護之盾，仁義之師", "對抗敵人，殺人藝術"], ans: 1 },
+        { q: "孫子提出的「五事」評估架構，排序第一的是什麼？", options: ["天", "地", "將", "道"], ans: 3 },
+        { q: "下列哪一項屬於「天」的範疇？", options: ["遠近、險易", "智、信、仁、勇、嚴", "陰陽、寒暑、時制", "曲制、官道、主用"], ans: 2 },
+        { q: "「道者，令民與上同意」的現代管理學解釋最接近：", options: ["員工對願景與目標的認同", "嚴格執行法律", "增加加班薪資", "提高硬體設備規格"], ans: 0 },
+        { q: "孫子認為將帥必須具備五種武德，以下何者不在其中？", options: ["智", "仁", "嚴", "禮"], ans: 3 },
+        { q: "在「法」的內容中，「主用」具體指稱的是：", options: ["組織編制", "職責劃分", "指揮鏈", "後勤財管"], ans: 3 },
+        { q: "「兵者，詭道也」的核心含義是：", options: ["戰爭是一種欺詐的行為藝術", "戰爭不需要道德", "必須無止盡地殺人", "隨機應變，不需計畫"], ans: 0 },
+        { q: "古代進行「廟算」時使用的計算工具稱為：", options: ["算盤", "羅盤", "秤錘", "算籌"], ans: 3 },
+        { q: "「廟算」的地點「廟」在古代指：", options: ["宗廟祖廟", "宗教寺廟", "市集中心", "軍營帳篷"], ans: 0 },
+        { q: "理工科常強調系統參數。若將「道、天、地、將、法」視為系統參數，哪一項最屬於「外部不可控環境因素」？", options: ["天", "道", "將", "法"], ans: 0 },
+        { q: "關於「法」中「曲制」的現代企業對應，下列何者正確？", options: ["權責體系", "資源管理", "組織架構", "預算控管"], ans: 2 },
+        { q: "孫子說「知之者勝，不知者不勝」，這裡的「知」是指掌握了什麼？", options: ["敵方重要人員的名字", "國君個人的喜好", "先進的武器技術", "五事七計的評估"], ans: 3 },
+        { q: "在「七計」比較中，「主孰有道」主要是比較雙方領導者的：", options: ["武力", "民心", "財富", "學位"], ans: 1 },
+        { q: "「詭道十二法」中，「能而示之不能，用而示之不用」旨在製造什麼效果？", options: ["資訊對稱", "雙贏局面", "資訊不對稱", "增加生產力"], ans: 2 },
+        { q: "若敵人處於「混亂狀態」，我方應採取何種策略？", options: ["誘之", "取之", "備之", "避之"], ans: 1 },
+        { q: "「實而備之，強而避之」體現了孫子哪一種戰略思想？", options: ["孤注一擲", "窮兵黷武", "破斧沉舟", "避實擊虛"], ans: 3 },
+        { q: "「卑而驕之」的具體策略是：", options: ["示弱使敵人產生驕氣", "送財貨以賄賂敵人", "直接攻擊敵人本部", "用計離間敵人內部"], ans: 0 },
+        { q: "孫子提到「佚而勞之」，這屬於哪一類策略？", options: ["隱匿欺敵類", "利用弱點類", "避實擊虛類", "主動疲敵類"], ans: 3 },
+        { q: "「親而離之」的目標是針對敵方的：", options: ["後勤補給", "氣候掌握", "武器裝備", "內部團結關係"], ans: 3 },
+        { q: "關於「廟算」，孫子總結「多算勝，少算不勝」，這說明了：", options: ["數學好的人一定會打仗", "戰前周密計畫與評估的重要性", "計算次數越多越好", "戰爭全靠運氣"], ans: 1 },
+        { q: "「勢者，因利而制權也」，這裡的「權」字引申意為：", options: ["機變", "權力", "權限", "霸權"], ans: 0 },
+        { q: "孫子認為「法」包含「官道」，這在理工專案管理中相當於：", options: ["程式碼規範", "權責劃分與指揮鏈", "硬體採購清單", "實驗室溫度控制"], ans: 1 },
+        { q: "資料中提到「計利以聽，乃為之勢」，其邏輯順序為何？", options: ["先有勢，再有計，最後聽", "隨機應變後再回報", "聽命行事後再計算", "先計算優勢，被決策者採納後，才製造外部的「勢」"], ans: 3 },
+        { q: "孫子在《始計篇》先講「五事」再談「十二詭道」，其戰略邏輯是：", options: ["詭道比五事重要，五事只是紙上談兵", "以實力為基石，以詭計為輔助手段", "兩者互不相關", "詭道是為了掩蓋實力的不足"], ans: 1 },
+        { q: "希臘薩拉米斯海峽之戰，希臘以少勝多，主要是利用了「五事」中的哪一項？", options: ["道", "將", "地", "法"], ans: 2 },
+        { q: "根據《始計篇》全文邏輯，戰爭的勝負在何時已經可以預見？", options: ["雙方白刃戰時", "撤退時", "簽署和平協議時", "開戰前的「廟算」階段"], ans: 3 },
+        { q: "《孫子兵法‧作戰篇》的核心主旨為何？", options: ["論述戰爭後勤與經濟", "論述如何排兵布陣", "論述外交攻勢", "論述將領的個人勇武"], ans: 0 },
+        { q: "文中所提到的「馳車千駟」中，「駟」是指幾匹馬拉的車？", options: ["二匹", "三匹", "四匹", "八匹"], ans: 2 },
+        { q: "孫子提出「兵聞拙速，未睹巧之久也」，其中「拙速」主要針對哪方面的考量？", options: ["藝術美感", "士兵服裝", "戰場儀式", "財政軍費"], ans: 3 },
+        { q: "「因糧於敵」的主要目的是什麼？", options: ["減輕己方後勤運輸負擔", "炫耀我軍實力", "浪費敵軍糧草", "改善士兵口味"], ans: 0 },
+        { q: "春秋時期的基本作戰型態以何者為主？", options: ["騎兵戰", "坦克戰", "車戰", "陣地戰"], ans: 2 },
+        { q: "「取用於國，因糧於敵」的「因」字意指為何？", options: ["因為", "依靠", "因素", "傳遞"], ans: 1 },
+        { q: "「役不再籍」的意思是？", options: ["不必登記戶口", "戰役不留下紀錄", "士兵不需攜帶證件", "不再重複徵調兵員"], ans: 3 },
+        { q: "「公家之費」中提到的「破車罷馬」，其中「罷」字音為何？", options: ["ㄅㄚˋ，停止", "ㄅㄧˋ，疲勞", "ㄆㄧˊ，疲憊", "ㄅㄚ，老弱"], ans: 2 },
+        { q: "關於「因糧於敵」的比例，孫子認為食敵一「鍾」相當於從本國運輸幾「鍾」？", options: ["十鍾", "二十鍾", "三十鍾", "五十鍾"], ans: 1 },
+        { q: "在系統優化觀點下，為什麼「遠輸則百姓貧」？", options: ["運輸過程損耗大且人力脫離生產", "軍隊沒有紀律，士兵會沿路搶劫", "賦役煩重，並且百姓不願繳稅", "國家會提高貨幣匯率"], ans: 0 },
+        { q: "「堅壁清野」是針對孫子哪項策略的反制？", options: ["攻城戰", "兵者詭道", "拙速戰術", "因糧於敵"], ans: 3 },
+        { q: "拿破崙兵敗俄國的主要原因，可以從《作戰篇》中哪一點得到解釋？", options: ["將領不夠勇敢，智力不足", "武器不夠先進，且士氣低落", "補給線過長且無法因糧於敵", "俄國事先運作，孤立法國"], ans: 2 },
+        { q: "孫子認為「久暴師則國用不足」，此處「暴師」是指？", options: ["無紀律、殘忍暴虐的士兵", "暴露於戰場上的軍隊", "長期在野外作戰的部隊", "長期訓練不足的軍隊"], ans: 2 },
+        { q: "「近師者貴賣，貴賣則百姓財竭」，從經濟學角度看，這是因為？", options: ["需求激增導致物價飛漲", "政府立法強制徵收", "商人囤積居奇，供需失衡", "政治黑暗，貨幣貶值"], ans: 0 },
+        { q: "孫子主張「勝敵而益強」，其具體做法不包括下列何者？", options: ["獎賞先奪取敵車者", "更換敵方旗幟混用", "屠殺所有戰俘", "善待並養用戰俘"], ans: 2 },
+        { q: "「食敵一鍾，當吾二十鍾」，這二十倍的差距主要源於？", options: ["敵軍食物熱量較高、糧草品質較佳", "運輸人馬的消耗、意外與敵方掠奪", "匯率轉換損失", "敵方糧食充足，供應無虞"], ans: 1 },
+        { q: "孫子認為「殺敵者，怒也」，這是在強調作戰中的哪種激發機制？", options: ["金錢與物質獎賞", "情緒與心理動員", "法律規範", "體能訓練"], ans: 1 },
+        { q: "孫子對「智將」的定義，重點在於其是否能？", options: ["務食於敵", "親自上陣殺敵", "熟讀兵書", "獲得百姓喜愛"], ans: 0 },
+        { q: "孫子認為將領是「民之司命，國家安危之主也」，這是因為將領掌握了？", options: ["所有的糧食和先進的科技武器", "人民參戰子弟的管制與生命", "皇帝的信任與任命書", "國家的資源保障與戰略決策"], ans: 3 },
+        { q: "從供應鏈管理 (SCM) 角度分析，孫子主張「因糧於敵」是為了解決什麼問題？", options: ["提高源料的品質", "進行市場區隔", "增加產品多樣性", "降低運輸損耗"], ans: 3 },
+        { q: "孫子分析戰爭導致「中原內虛於家，百姓之費，十去其七」。這種經濟負載分析顯示了？", options: ["戰爭對民生系統的破壞與資源榨取", "戰爭具有高投資報酬率", "政府行政效率高，徵收速度快", "百姓生活富裕，可以支持戰爭耗損"], ans: 0 },
+        { q: "「諸侯乘其弊而起」中的「弊」，在風險管理 (Risk Management) 中屬於哪種因素？", options: ["外部威脅隨內部脆弱性增加而誘發", "市場機會因判斷錯誤而喪失", "財務溢價隨企業形象而擴增", "技術優勢因研發投資而穩固"], ans: 0 },
+        { q: "「911恐攻，以美國飛機攻美國」是「因糧於敵」的活用。這在資訊安全領域類似於哪種攻擊？", options: ["暴力破解", "利用系統既有資源進行破壞", "防火牆更新", "數據備份"], ans: 1 },
+        { q: "孫子提到「不盡知用兵之害者，則不能盡知用兵之利也」。這最符合哪項原則？", options: ["能量守恆與物質不滅定律", "線性疊加", "權衡取捨與利弊分析", "管理紀律與零誤差"], ans: 2 }
+    ];
+
+    let questions = [];
+    let userAnswers = {};
+    let currentIndex = 0;
+    let startTime, endTime;
+
+    function nextPage(targetId) {
+        const pages = document.getElementsByClassName('page');
+        for (let i = 0; i < pages.length; i++) {
+            pages[i].style.display = 'none';
+        }
+        document.getElementById(targetId).style.display = 'block';
+    }
+
+    function startQuiz() {
+        const cls = document.getElementById('class').value.trim();
+        const id = document.getElementById('id').value.trim();
+        const name = document.getElementById('name').value.trim();
+        if(!cls || !id || !name) { alert('請填寫完整個資'); return; }
+        
+        startTime = new Date();
+        questions = [...rawQuestions].sort(() => Math.random() - 0.5);
+        nextPage('page3');
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const q = questions[currentIndex];
+        const container = document.getElementById('questionContainer');
+        container.innerHTML = `<div style="font-size:18px; margin-bottom:15px; font-weight:bold;">第 ${currentIndex + 1}/${questions.length} 題：${q.q}</div>`;
+        
+        q.options.forEach((opt, idx) => {
+            const div = document.createElement('div');
+            div.className = 'option ' + (userAnswers[currentIndex] === idx ? 'selected' : '');
+            div.textContent = opt;
+            div.onclick = () => { userAnswers[currentIndex] = idx; renderQuestion(); };
+            container.appendChild(div);
+        });
+
+        document.getElementById('prevBtn').disabled = (currentIndex === 0);
+        document.getElementById('nextBtn').style.display = (currentIndex === questions.length - 1) ? 'none' : 'block';
+        document.getElementById('submitBtn').style.display = (currentIndex === questions.length - 1) ? 'block' : 'none';
+    }
+
+    function nextQuestion() { if(currentIndex < questions.length - 1) { currentIndex++; renderQuestion(); } }
+    function prevQuestion() { if(currentIndex > 0) { currentIndex--; renderQuestion(); } }
+
+    function finishQuiz() {
+        if(endTime) return;
+        endTime = new Date();
+        
+        let correctCount = 0;
+        questions.forEach((q, i) => { if(userAnswers[i] === q.ans) correctCount++; });
+        
+        nextPage('page4');
+        
+        // 格式化時間為 HH:MM:SS
+        const formatTime = (date) => date.toTimeString().split(' ')[0];
+
+        document.getElementById('resultInfo').innerHTML = `
+            <p>班級：${document.getElementById('class').value}</p>
+            <p>學號：${document.getElementById('id').value}</p>
+            <p>姓名：${document.getElementById('name').value}</p>
+            <p>答對題數：<strong>${correctCount} 題</strong></p>
+            <p>開始時間：${formatTime(startTime)}</p>
+            <p>結束時間：${formatTime(endTime)}</p>
+        `;
+    }
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === 'hidden' && startTime && !endTime) {
+            alert('偵測到您離開頁面，測驗將強制結束！');
+            finishQuiz();
+        }
+    });
+</script>
+</body>
+</html>
