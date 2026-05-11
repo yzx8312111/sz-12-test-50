@@ -15,6 +15,7 @@
         button:hover { opacity: 0.9; }
         .option { display: block; padding: 10px; margin: 5px 0; border: 1px solid #aaa; border-radius: 5px; cursor: pointer; }
         .option.selected { background-color: #fff176; border-color: #fbc02d; }
+        #statusMsg { color: #666; font-size: 14px; text-align: center; margin-top: 10px; }
     </style>
 </head>
 <body>
@@ -54,7 +55,7 @@
 <div id="page4" class="page">
     <h1>測驗結果</h1>
     <div id="resultInfo"></div>
-    <!-- 已移除送出成績按鈕 -->
+    <div id="statusMsg">成績處理中，請稍候...</div>
 </div>
 
 <script>
@@ -84,7 +85,7 @@
         { q: "資料中提到「計利以聽，乃為之勢」，其邏輯順序為何？", options: ["先有勢，再有計，最後聽", "隨機應變後再回報", "聽命行事後再計算", "先計算優勢，被決策者採納後，才製造外部的「勢」"], ans: 3 },
         { q: "孫子在《始計篇》先講「五事」再談「十二詭道」，其戰略邏輯是：", options: ["詭道比五事重要，五事只是紙上談兵", "以實力為基石，以詭計為輔助手段", "兩者互不相關", "詭道是為了掩蓋實力的不足"], ans: 1 },
         { q: "希臘薩拉米斯海峽之戰，希臘以少勝多，主要是利用了「五事」中的哪一項？", options: ["道", "將", "地", "法"], ans: 2 },
-        { q: "根據《始計篇》全文邏輯，戰爭的勝負在何時已經可以預見？", options: ["雙方白刃戰時", "撤退時", "簽署和平協議時", "開戰前的「廟算」階段"], ans: 3 },
+        { q: "根據《始計篇全文邏輯，戰爭的勝負在何時已經可以預見？", options: ["雙方白刃戰時", "撤退時", "簽署和平協議時", "開戰前的「廟算」階段"], ans: 3 },
         { q: "《孫子兵法‧作戰篇》的核心主旨為何？", options: ["論述戰爭後勤與經濟", "論述如何排兵布陣", "論述外交攻勢", "論述將領的個人勇武"], ans: 0 },
         { q: "文中所提到的「馳車千駟」中，「駟」是指幾匹馬拉的車？", options: ["二匹", "三匹", "四匹", "八匹"], ans: 2 },
         { q: "孫子提出「兵聞拙速，未睹巧之久也」，其中「拙速」主要針對哪方面的考量？", options: ["藝術美感", "士兵服裝", "戰場儀式", "財政軍費"], ans: 3 },
@@ -115,6 +116,7 @@
     let userAnswers = {};
     let currentIndex = 0;
     let startTime, endTime;
+    let isSubmitted = false; // 防止重複上傳
 
     function nextPage(targetId) {
         const pages = document.getElementsByClassName('page');
@@ -157,7 +159,7 @@
     function nextQuestion() { if(currentIndex < questions.length - 1) { currentIndex++; renderQuestion(); } }
     function prevQuestion() { if(currentIndex > 0) { currentIndex--; renderQuestion(); } }
 
-    function finishQuiz() {
+    async function finishQuiz() {
         if(endTime) return;
         endTime = new Date();
         
@@ -166,17 +168,53 @@
         
         nextPage('page4');
         
-        // 格式化時間為 HH:MM:SS
         const formatTime = (date) => date.toTimeString().split(' ')[0];
+        const classVal = document.getElementById('class').value;
+        const idVal = document.getElementById('id').value;
+        const nameVal = document.getElementById('name').value;
 
         document.getElementById('resultInfo').innerHTML = `
-            <p>班級：${document.getElementById('class').value}</p>
-            <p>學號：${document.getElementById('id').value}</p>
-            <p>姓名：${document.getElementById('name').value}</p>
+            <p>班級：${classVal}</p>
+            <p>學號：${idVal}</p>
+            <p>姓名：${nameVal}</p>
             <p>答對題數：<strong>${correctCount} 題</strong></p>
             <p>開始時間：${formatTime(startTime)}</p>
             <p>結束時間：${formatTime(endTime)}</p>
         `;
+
+        // 上傳資料到 Google Form
+        if(!isSubmitted) {
+            uploadToGoogleForm(classVal, idVal, nameVal, correctCount, formatTime(startTime), formatTime(endTime));
+        }
+    }
+
+    function uploadToGoogleForm(cls, id, name, score, sTime, eTime) {
+        // Google Form 提交網址 (將 /viewform 替換為 /formResponse)
+        const formActionURL = "https://docs.google.com/forms/d/e/1FAIpQLScbE7uQ6GOZ2A0n-PGKg4DqtfihW_MNzaI7L3Qokd-HzZ_H_A/formResponse";
+        
+        // 根據您的連結提取的 Entry ID
+        const formData = new FormData();
+        formData.append("entry.318118139", cls);
+        formData.append("entry.1838303013", id);
+        formData.append("entry.1807549285", name);
+        formData.append("entry.678193114", score);
+        formData.append("entry.559437203", sTime);
+        formData.append("entry.859498857", eTime);
+
+        // 使用 no-cors 模式發送，雖然看不到結果，但資料會進去
+        fetch(formActionURL, {
+            method: "POST",
+            mode: "no-cors",
+            body: formData
+        }).then(() => {
+            isSubmitted = true;
+            document.getElementById('statusMsg').innerText = "成績已成功上傳雲端。";
+            document.getElementById('statusMsg').style.color = "green";
+        }).catch((err) => {
+            console.error("Error:", err);
+            document.getElementById('statusMsg').innerText = "上傳失敗，請聯絡監考人員。";
+            document.getElementById('statusMsg').style.color = "red";
+        });
     }
 
     document.addEventListener("visibilitychange", () => {
